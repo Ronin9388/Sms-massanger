@@ -79,6 +79,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // ---------- contacts ----------
     val contactNames: StateFlow<Map<String, String>> = app.contacts.names
     val deviceContacts: StateFlow<List<DeviceContact>> = app.contacts.all
+    val contactPhotos: StateFlow<Map<String, String>> = app.contacts.photos
     fun searchContacts(q: String) = app.contacts.search(q)
     fun reloadContacts() = viewModelScope.launch { app.contacts.reload() }
 
@@ -289,6 +290,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
     /** Moves everything from this sender, whatever the "whole sender" setting says (used by the conversation screen). */
     fun moveSender(m: MessageEntity, to: String) = viewModelScope.launch { app.repo.moveMessages(listOf(m.id), to, wholeSender = true); note.value = "Moved the whole conversation." }
+    // Senders you said "not now" to this session.
+    val askDismissed = MutableStateFlow<Set<String>>(emptySet())
+    fun dismissAsk(core: String) { askDismissed.value = askDismissed.value + core }
+    /** "Where should these go?": files every message from the sender there, and remembers it for next time. */
+    fun fileSender(m: MessageEntity, to: String) = viewModelScope.launch {
+        app.repo.moveMessages(listOf(m.id), to, wholeSender = true, always = true)
+        note.value = "Moved everything from ${contactNames.value[m.senderCore] ?: m.sender}."
+    }
+    /** Pin / unpin everything in a tab (not just what is on screen). */
+    fun pinAllIn(k: TabKey, pin: Boolean) = viewModelScope.launch {
+        val ids = flowFor(k, limitArg(perf.value.listLimit)).first().map { it.id }
+        app.repo.setPinned(ids, pin); note.value = "${ids.size} pinned.".takeIf { pin } ?: "${ids.size} unpinned."
+    }
+    fun markAllReadIn(k: TabKey) = viewModelScope.launch {
+        val ids = flowFor(k, limitArg(perf.value.listLimit)).first().map { it.id }
+        app.repo.setSeen(ids, true); note.value = "${ids.size} marked read."
+    }
     fun acceptSuggestion(m: MessageEntity) = viewModelScope.launch { m.suggestedCategoryId?.let { app.repo.correct(m, it) } }
     fun addPersonFrom(m: MessageEntity) = viewModelScope.launch { app.repo.addPersonFromMessage(m); note.value = "Added to People." }
     fun togglePin(m: MessageEntity) = viewModelScope.launch { app.repo.setPinned(listOf(m.id), !m.pinned) }

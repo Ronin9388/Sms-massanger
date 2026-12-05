@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 
-data class DeviceContact(val name: String, val number: String)
+data class DeviceContact(val name: String, val number: String, val photo: String? = null)
 
 /**
  * Optional: saved contacts count as approved senders, show their names in the lists, and feed the contact search.
@@ -24,6 +24,9 @@ class ContactsLookup(private val ctx: Context) {
     private val cache = ConcurrentHashMap<String, Boolean>()
     private val _names = MutableStateFlow<Map<String, String>>(emptyMap())
     private val _all = MutableStateFlow<List<DeviceContact>>(emptyList())
+    private val _photos = MutableStateFlow<Map<String, String>>(emptyMap())
+    /** senderCore -> content:// uri of the contact's thumbnail. */
+    val photos: StateFlow<Map<String, String>> = _photos
 
     /** senderCore -> contact name. */
     val names: StateFlow<Map<String, String>> = _names
@@ -36,14 +39,16 @@ class ContactsLookup(private val ctx: Context) {
 
     /** (Re)reads the device contacts. Safe to call often; does nothing without the permission. */
     suspend fun reload() = withContext(Dispatchers.IO) {
-        if (!hasPermission()) { _names.value = emptyMap(); _all.value = emptyList(); return@withContext }
+        if (!hasPermission()) { _names.value = emptyMap(); _all.value = emptyList(); _photos.value = emptyMap(); return@withContext }
         val list = readAll(ctx)
         val map = HashMap<String, String>(list.size * 2)
+        val ph = HashMap<String, String>()
         for (c in list) {
             val core = Senders.core(c.number)
             if (core.isNotEmpty() && c.name.isNotBlank()) map.putIfAbsent(core, c.name)
+            if (core.isNotEmpty() && c.photo != null) ph.putIfAbsent(core, c.photo)
         }
-        _all.value = list; _names.value = map
+        _all.value = list; _names.value = map; _photos.value = ph
     }
 
     fun nameFor(address: String): String? = _names.value[Senders.core(address)]
@@ -74,9 +79,9 @@ class ContactsLookup(private val ctx: Context) {
         runCatching {
             ctx.contentResolver.query(
                 ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-                arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER),
+                arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER, ContactsContract.CommonDataKinds.Phone.PHOTO_THUMBNAIL_URI),
                 null, null, "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} COLLATE NOCASE ASC",
-            )?.use { c -> while (c.moveToNext()) { val n = c.getString(1)?.trim().orEmpty(); if (n.isNotEmpty()) out += DeviceContact(c.getString(0).orEmpty(), n) } }
+            )?.use { c -> while (c.moveToNext()) { val n = c.getString(1)?.trim().orEmpty(); if (n.isNotEmpty()) out += DeviceContact(c.getString(0).orEmpty(), n, c.getString(2)) } }
         }
         return out.toList()
     }

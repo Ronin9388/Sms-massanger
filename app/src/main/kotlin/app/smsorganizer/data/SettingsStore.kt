@@ -73,6 +73,9 @@ data class AppSettings(
     val compactRows: Boolean = false,
     val fontScale: Float = 1f,
     val use24Hour: Boolean = true,
+    val language: String = "system",      // system | en | fa
+    val askRepeated: Boolean = true,       // ask where a repeating unsorted sender should go
+    val showPhotos: Boolean = true,        // contact photos in lists and chats
     // ---- notifications & codes ----
     val notifyEnabled: Boolean = true,
     val notifyShowText: Boolean = true,
@@ -113,6 +116,7 @@ class SettingsStore(private val ctx: Context) {
         val trashDays = intPreferencesKey("trash_days")
         val preview = intPreferencesKey("preview_lines"); val names = booleanPreferencesKey("contact_names")
         val compact = booleanPreferencesKey("compact_rows"); val font = floatPreferencesKey("font_scale"); val h24 = booleanPreferencesKey("use_24h")
+        val lang = stringPreferencesKey("language"); val askRep = booleanPreferencesKey("ask_repeated"); val photos = booleanPreferencesKey("show_photos")
         val notify = booleanPreferencesKey("notify_enabled"); val notifyText = booleanPreferencesKey("notify_text")
         val otpPop = booleanPreferencesKey("otp_popup"); val otpCopy = booleanPreferencesKey("otp_autocopy")
         val otpNotif = booleanPreferencesKey("otp_in_notification"); val clipSec = intPreferencesKey("clipboard_clear_sec")
@@ -156,6 +160,7 @@ class SettingsStore(private val ctx: Context) {
             senderMemory = p[K.memory] ?: d.senderMemory, confirmDelete = p[K.confirmDel] ?: d.confirmDelete, trashDays = p[K.trashDays] ?: d.trashDays,
             previewLines = p[K.preview] ?: d.previewLines, showContactNames = p[K.names] ?: d.showContactNames,
             compactRows = p[K.compact] ?: d.compactRows, fontScale = p[K.font] ?: d.fontScale, use24Hour = p[K.h24] ?: d.use24Hour,
+            language = p[K.lang] ?: d.language, askRepeated = p[K.askRep] ?: d.askRepeated, showPhotos = p[K.photos] ?: d.showPhotos,
             notifyEnabled = p[K.notify] ?: d.notifyEnabled, notifyShowText = p[K.notifyText] ?: d.notifyShowText,
             otpPopup = p[K.otpPop] ?: d.otpPopup, otpAutoCopy = p[K.otpCopy] ?: d.otpAutoCopy,
             otpInNotification = p[K.otpNotif] ?: d.otpInNotification, clipboardClearSec = p[K.clipSec] ?: d.clipboardClearSec,
@@ -181,6 +186,7 @@ class SettingsStore(private val ctx: Context) {
         p[K.tapOpen] = s.tapOpensConversation; p[K.readOnOpen] = s.markReadOnOpen; p[K.wholeSender] = s.moveWholeSender
         p[K.rejectJunk] = s.rejectToJunk; p[K.memory] = s.senderMemory; p[K.confirmDel] = s.confirmDelete; p[K.trashDays] = s.trashDays
         p[K.preview] = s.previewLines; p[K.names] = s.showContactNames; p[K.compact] = s.compactRows; p[K.font] = s.fontScale; p[K.h24] = s.use24Hour
+        p[K.lang] = s.language; p[K.askRep] = s.askRepeated; p[K.photos] = s.showPhotos
         p[K.notify] = s.notifyEnabled; p[K.notifyText] = s.notifyShowText; p[K.otpPop] = s.otpPopup; p[K.otpCopy] = s.otpAutoCopy
         p[K.otpNotif] = s.otpInNotification; p[K.clipSec] = s.clipboardClearSec
         p[K.sentImported] = s.sentImported; p[K.defVer] = s.defaultsVersion

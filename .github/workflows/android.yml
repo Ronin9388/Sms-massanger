@@ -28,10 +28,10 @@ jobs:
           set -o pipefail
           gradle :app:testPlayDebugUnitTest --stacktrace 2>&1 | tee build.log
 
-      - name: Build debug APKs (play = no internet permission, full = sideload)
+      - name: Build APKs (play = no internet permission, full = sideload; the release ones are the fast ones)
         run: |
           set -o pipefail
-          gradle :app:assemblePlayDebug :app:assembleFullDebug 2>&1 | tee -a build.log
+          gradle :app:assemblePlayDebug :app:assembleFullDebug :app:assemblePlayRelease :app:assembleFullRelease 2>&1 | tee -a build.log
 
       - name: Upload APKs
         uses: actions/upload-artifact@v4

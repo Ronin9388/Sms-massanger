@@ -31,7 +31,7 @@ import app.smsorganizer.domain.Section
 import app.smsorganizer.domain.SwipeAction
 import kotlinx.coroutines.delay
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun InboxScreen(vm: MainViewModel, actions: Actions) {
     val ctx = LocalContext.current
@@ -46,6 +46,10 @@ fun InboxScreen(vm: MainViewModel, actions: Actions) {
     val note by vm.note.collectAsStateWithLifecycle()
     val cats by vm.catMap.collectAsStateWithLifecycle()
     val names by vm.contactNames.collectAsStateWithLifecycle()
+    val photos by vm.contactPhotos.collectAsStateWithLifecycle()
+    val askDismissed by vm.askDismissed.collectAsStateWithLifecycle()
+    val allCats by vm.categories.collectAsStateWithLifecycle()
+    var tabMenu by remember { mutableStateOf<TabKey?>(null) }
     val access by vm.access.collectAsStateWithLifecycle()
     val selecting by vm.selecting.collectAsStateWithLifecycle()
     val picked by vm.selectedIds.collectAsStateWithLifecycle()
@@ -137,10 +141,18 @@ fun InboxScreen(vm: MainViewModel, actions: Actions) {
                     val on = t == sel
                     val shape = RoundedCornerShape(if (ios) 16.dp else 20.dp)
                     // Tap = open the tab. Long-press = open it and select everything in it.
-                    Surface(shape = shape, color = if (on) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-                        border = if (on) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier.clip(shape).combinedClickable(onClick = { vm.select(t) }, onLongClick = { vm.selectAllIn(t) })) {
-                        Text(label(t), maxLines = 1, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
+                    Box {
+                        Surface(shape = shape, color = if (on) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                            border = if (on) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier.clip(shape).combinedClickable(onClick = { vm.select(t) }, onLongClick = { tabMenu = t })) {
+                            Text(label(t), maxLines = 1, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
+                        }
+                        DropdownMenu(tabMenu == t, { tabMenu = null }) {
+                            DropdownMenuItem(text = { Text("Select everything") }, onClick = { tabMenu = null; vm.selectAllIn(t) })
+                            DropdownMenuItem(text = { Text("Pin all in this tab") }, onClick = { tabMenu = null; vm.pinAllIn(t, true) })
+                            DropdownMenuItem(text = { Text("Unpin all in this tab") }, onClick = { tabMenu = null; vm.pinAllIn(t, false) })
+                            DropdownMenuItem(text = { Text("Mark all read") }, onClick = { tabMenu = null; vm.markAllReadIn(t) })
+                        }
                     }
                 }
             }
@@ -157,8 +169,28 @@ fun InboxScreen(vm: MainViewModel, actions: Actions) {
                         Text("AI has $n suggestion${if (n == 1) "" else "s"}. Tap a chip to accept.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
+                if (sel == TabKey.New && s.askRepeated && !selecting && query.isBlank()) {
+                    // A number you never sorted that keeps writing: ask once where it belongs, then it goes there by itself.
+                    val group = remember(messages, askDismissed) {
+                        messages.asSequence().filter { it.source == "DEFAULT" && !it.outgoing && !it.locked && it.senderCore !in askDismissed }
+                            .groupBy { it.senderCore }.values.firstOrNull { it.size >= 2 }
+                    }
+                    group?.let { g ->
+                        val first = g.first()
+                        Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text("Where should these go?", style = MaterialTheme.typography.titleSmall)
+                                Text("${names[first.senderCore] ?: first.sender} sent ${g.size} messages", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
+                                    allCats.forEach { c -> AssistChip(onClick = { vm.fileSender(first, c.id) }, label = { Text(c.name, maxLines = 1) }) }
+                                    TextButton(onClick = { vm.dismissAsk(first.senderCore) }) { Text("Not now") }
+                                }
+                            }
+                        }
+                    }
+                }
                 val hint = when (sel) {
-                    TabKey.New -> "All unread messages. Long-press a tab to select everything in it."
+                    TabKey.New -> "All unread messages. Long-press a tab to select all, pin all and more."
                     TabKey.Junk -> "Junk: handled automatically. Swipe or select to rescue or delete."
                     TabKey.Archive -> "Archived messages. Swipe right to restore."
                     TabKey.Trash -> if (s.trashDays > 0) "Trash is emptied after ${s.trashDays} days. Swipe right to restore." else "Trash is kept until you empty it. Swipe right to restore."
@@ -201,6 +233,7 @@ fun InboxScreen(vm: MainViewModel, actions: Actions) {
                                     onLongPress = { if (masked) pinFor = m else if (selecting) vm.toggleSelect(m.id) else vm.startSelection(m.id) },
                                     onCopy = { copySensitive(ctx, it, s.clipboardClearSec); vm.note.value = if (s.clipboardClearSec > 0) "Code copied. It clears from the clipboard in ${s.clipboardClearSec} seconds." else "Code copied." },
                                     onAllow = { vm.approve(m) }, onAcceptSuggestion = { vm.acceptSuggestion(m) },
+                                    photo = if (s.showPhotos) photos[m.senderCore] else null,
                                 )
                             }
                             if (ios) HorizontalDivider(Modifier.padding(start = 64.dp), color = MaterialTheme.colorScheme.outlineVariant)

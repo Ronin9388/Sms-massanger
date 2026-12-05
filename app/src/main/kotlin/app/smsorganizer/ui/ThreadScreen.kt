@@ -34,6 +34,7 @@ fun ThreadScreen(vm: MainViewModel, ref: ThreadRef) {
     val ctx = LocalContext.current
     val s by vm.settings.collectAsStateWithLifecycle()
     val names by vm.contactNames.collectAsStateWithLifecycle()
+    val photos by vm.contactPhotos.collectAsStateWithLifecycle()
     val cats by vm.categories.collectAsStateWithLifecycle()
     val messages by remember(ref.core) { vm.observeThread(ref.core) }.collectAsStateWithLifecycle(emptyList())
     val unlocked by vm.unlocked.collectAsStateWithLifecycle()
@@ -58,7 +59,7 @@ fun ThreadScreen(vm: MainViewModel, ref: ThreadRef) {
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Column { Text(title, maxLines = 1); if (title != address) Text(address, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } },
+                title = { Row(verticalAlignment = Alignment.CenterVertically) { Avatar(title, if (s.showPhotos) photos[ref.core] else null, 36.dp); Spacer(Modifier.width(10.dp)); Column { Text(title, maxLines = 1); if (title != address) Text(address, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } } },
                 navigationIcon = { IconButton(onClick = { vm.closeThread() }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back") } },
                 actions = {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, "More") }
@@ -94,14 +95,18 @@ fun ThreadScreen(vm: MainViewModel, ref: ThreadRef) {
             items(messages, key = { it.id }) { m ->
                 val masked = vm.isMasked(m)
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = if (m.outgoing) Alignment.End else Alignment.Start) {
-                    Column(
-                        Modifier.widthIn(max = 300.dp).clip(RoundedCornerShape(16.dp))
-                            .background(if (m.outgoing) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
-                            .combinedClickable(onClick = {}, onLongClick = { if (!masked) rowMenu = m })
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                    // Mine: solid accent with a squared corner at the tail. Theirs: raised card. Both have a soft shadow.
+                    val mine = m.outgoing
+                    Surface(
+                        shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = if (mine) 18.dp else 4.dp, bottomEnd = if (mine) 4.dp else 18.dp),
+                        color = if (mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
+                        contentColor = if (mine) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                        shadowElevation = 2.dp, modifier = Modifier.widthIn(max = 300.dp),
                     ) {
-                        Text(if (masked) "Locked message. Unlock in the Inbox." else m.body)
-                        if (!masked) m.otp?.let { code -> TextButton(onClick = { copySensitive(ctx, code, s.clipboardClearSec); vm.note.value = "Code copied." }, contentPadding = PaddingValues(0.dp)) { Text("Copy code $code") } }
+                        Column(Modifier.combinedClickable(onClick = {}, onLongClick = { if (!masked) rowMenu = m }).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                            Text(if (masked) "Locked message. Unlock in the Inbox." else m.body)
+                            if (!masked) m.otp?.let { code -> TextButton(onClick = { copySensitive(ctx, code, s.clipboardClearSec); vm.note.value = "Code copied." }, contentPadding = PaddingValues(0.dp)) { Text("Copy code $code", color = if (mine) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary) } }
+                        }
                     }
                     Text(formatTime(m.timestamp, s.use24Hour), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
                 }

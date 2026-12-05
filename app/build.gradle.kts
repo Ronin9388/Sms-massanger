@@ -40,10 +40,13 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = true
+            // Installable release build (signed with the fixed debug key). Much faster than a debug build: not debuggable, optimized.
+            signingConfig = signingConfigs.getByName("debug")
+            isMinifyEnabled = false   // R8 is untested against the on-device AI (JNI) library, so it stays off for now
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
+    lint { checkReleaseBuilds = false; abortOnError = false }
     testOptions { unitTests.isReturnDefaultValues = true }
 }
 

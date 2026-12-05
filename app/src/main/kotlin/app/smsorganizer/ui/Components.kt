@@ -12,7 +12,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.compose.foundation.Image
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,11 +49,16 @@ val ListIcons: Map<String, ImageVector> = linkedMapOf(
 fun iconFor(key: String): ImageVector = ListIcons[key] ?: Icons.Outlined.Folder
 fun colorFor(idx: Int) = PersianPalette[idx.coerceIn(0, PersianPalette.lastIndex)].color
 
+private val timeFormats = java.util.concurrent.ConcurrentHashMap<String, java.time.format.DateTimeFormatter>()
+
+/** Called for every visible row, so the formatter is built once per pattern instead of once per row. */
 fun formatTime(ts: Long, use24h: Boolean = true): String {
-    val now = Calendar.getInstance(); val t = Calendar.getInstance().apply { timeInMillis = ts }
-    val same = now.get(Calendar.YEAR) == t.get(Calendar.YEAR) && now.get(Calendar.DAY_OF_YEAR) == t.get(Calendar.DAY_OF_YEAR)
+    val zone = java.time.ZoneId.systemDefault()
+    val t = java.time.Instant.ofEpochMilli(ts).atZone(zone)
+    val same = t.toLocalDate() == java.time.LocalDate.now(zone)
     val pattern = if (same) (if (use24h) "HH:mm" else "h:mm a") else "d MMM"
-    return SimpleDateFormat(pattern, Locale.getDefault()).format(Date(ts))
+    val loc = Locale.getDefault()
+    return timeFormats.getOrPut("$pattern|$loc") { java.time.format.DateTimeFormatter.ofPattern(pattern, loc) }.format(t)
 }
 
 /** Copies a code flagged as sensitive and clears it again after [clearSec] seconds (0 = keep it). */
@@ -55,6 +71,57 @@ fun SectionCard(title: String? = null, content: @Composable ColumnScope.() -> Un
             if (title != null) Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 6.dp))
             content()
         }
+    }
+}
+
+/** A settings group you can fold away, so the page isn't one long wall of switches. */
+@Composable
+fun Group(title: String, subtitle: String? = null, startOpen: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    var open by rememberSaveable(title) { mutableStateOf(startOpen) }
+    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+        Column {
+            Row(Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.titleMedium)
+                    if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Icon(if (open) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, null)
+            }
+            if (open) Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp), content = content)
+        }
+    }
+}
+
+/** Contact thumbnails, decoded once and kept (small ones, so a few hundred cost little). */
+private object PhotoCache {
+    private val cache = object : android.util.LruCache<String, ImageBitmap>(300) {}
+    private val missing = java.util.Collections.synchronizedSet(HashSet<String>())
+    fun peek(uri: String?): ImageBitmap? = uri?.let { cache.get(it) }
+    suspend fun load(ctx: Context, uri: String): ImageBitmap? {
+        cache.get(uri)?.let { return it }
+        if (uri in missing) return null
+        val bmp = withContext(Dispatchers.IO) {
+            runCatching { ctx.contentResolver.openInputStream(Uri.parse(uri))?.use { BitmapFactory.decodeStream(it) } }.getOrNull()?.asImageBitmap()
+        }
+        if (bmp != null) cache.put(uri, bmp) else missing.add(uri)
+        return bmp
+    }
+}
+
+@Composable
+fun rememberPhoto(uri: String?): ImageBitmap? {
+    val ctx = LocalContext.current
+    val bmp by produceState(PhotoCache.peek(uri), uri) { value = if (uri == null) null else PhotoCache.load(ctx, uri) }
+    return bmp
+}
+
+/** Round avatar: the contact's photo when there is one, otherwise the first letter of the name. */
+@Composable
+fun Avatar(name: String, photo: String?, size: Dp = 44.dp, modifier: Modifier = Modifier) {
+    val bmp = rememberPhoto(photo)
+    Box(modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+        if (bmp != null) Image(bmp, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        else Text(name.trim().firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "#", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
     }
 }
 
@@ -90,14 +157,16 @@ fun Swatches(selected: Int, onPick: (Int) -> Unit) {
 fun MessageRow(
     m: MessageEntity, cat: Category?, tab: TabKey, masked: Boolean, title: String, suggestedName: String?,
     previewLines: Int, compact: Boolean, use24h: Boolean, selected: Boolean, selecting: Boolean,
-    onOpen: () -> Unit, onLongPress: () -> Unit, onCopy: (String) -> Unit, onAllow: () -> Unit, onAcceptSuggestion: () -> Unit,
+    onOpen: () -> Unit, onLongPress: () -> Unit, onCopy: (String) -> Unit, onAllow: () -> Unit, onAcceptSuggestion: () -> Unit, photo: String? = null,
 ) {
     val tint = cat?.let { colorFor(it.colorIdx) } ?: MaterialTheme.colorScheme.primary
     val bg = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.background
     Row(Modifier.fillMaxWidth().background(bg).combinedClickable(onClick = onOpen, onLongClick = onLongPress)
         .padding(horizontal = 12.dp, vertical = if (compact) 5.dp else 10.dp)) {
         Box(Modifier.size(if (compact) 32.dp else 40.dp).clip(CircleShape).background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+            val bmp = rememberPhoto(if (masked) null else photo)
             if (selected) Icon(Icons.Outlined.Check, "Selected", tint = MaterialTheme.colorScheme.onPrimary)
+            else if (bmp != null) Image(bmp, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else Icon(if (masked) Icons.Outlined.Lock else iconFor(cat?.iconKey ?: "folder"), contentDescription = cat?.name, tint = tint)
         }
         Spacer(Modifier.width(10.dp))

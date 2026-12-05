@@ -37,11 +37,14 @@ fun PeopleScreen(vm: MainViewModel, actions: Actions) {
     val people by vm.people.collectAsStateWithLifecycle()
     val access by vm.access.collectAsStateWithLifecycle()
     val unlocked by vm.unlocked.collectAsStateWithLifecycle()
+    val photos by vm.contactPhotos.collectAsStateWithLifecycle()
+    var groupFilter by remember { mutableStateOf<String?>(null) }
     var q by remember { mutableStateOf("") }
     var editing by remember { mutableStateOf<Person?>(null) }
     var picking by remember { mutableStateOf(false) }
     var addAll by remember { mutableStateOf(false) }
-    val shown = people.map { it to it.toDomain() }.filter { (_, p) -> q.isBlank() || p.name.contains(q, true) || p.numbers.any { it.contains(q) } }
+    val allPeople = remember(people) { people.map { it to it.toDomain() } }
+    val shown = allPeople.filter { (_, p) -> (groupFilter == null || p.group == groupFilter) && (q.isBlank() || p.name.contains(q, true) || p.numbers.any { it.contains(q) }) }
         .groupBy { it.second.group }.toSortedMap()
 
     Box(Modifier.fillMaxSize()) {
@@ -50,6 +53,10 @@ fun PeopleScreen(vm: MainViewModel, actions: Actions) {
                 Text("People", fontSize = if (s.look == Look.IOS) 28.sp else 22.sp, fontWeight = if (s.look == Look.IOS) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.padding(bottom = 4.dp))
                 Text("People you know are approved senders, never junked, and can have their own list, notification style and PIN lock.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 OutlinedTextField(q, { q = it }, label = { Text("Search people or numbers") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
+                if (allPeople.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 6.dp)) {
+                    FilterChip(groupFilter == null, { groupFilter = null }, { Text("All") })
+                    allPeople.map { it.second.group }.distinct().sorted().forEach { g -> FilterChip(groupFilter == g, { groupFilter = if (groupFilter == g) null else g }, { Text(g) }) }
+                }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     OutlinedButton(onClick = { if (access.contacts) picking = true else actions.requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS)) }) {
                         Text(if (access.contacts) "Pick contacts" else "Allow contacts")
@@ -63,6 +70,8 @@ fun PeopleScreen(vm: MainViewModel, actions: Actions) {
                     val hide = p.locked && vm.pinSet && !unlocked
                     SectionCard {
                         Row(Modifier.clickable(enabled = !hide) { editing = p }, verticalAlignment = Alignment.CenterVertically) {
+                            Avatar(if (hide) "*" else p.name, if (hide || !s.showPhotos) null else p.numbers.firstNotNullOfOrNull { photos[app.smsorganizer.domain.Senders.core(it)] }, 44.dp)
+                            Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(if (hide) "Locked person" else p.name, fontWeight = FontWeight.Medium)
                                 Text(if (hide) "Unlock with your PIN to view" else p.numbers.joinToString(", "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

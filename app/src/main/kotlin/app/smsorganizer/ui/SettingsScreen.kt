@@ -32,7 +32,7 @@ class Actions(val requestRole: () -> Unit, val requestPermissions: (Array<String
 fun <T> Seg(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
         options.forEachIndexed { i, (v, l) ->
-            SegmentedButton(selected = v == selected, onClick = { onSelect(v) }, shape = SegmentedButtonDefaults.itemShape(i, options.size)) { Text(l) }
+            SegmentedButton(selected = v == selected, onClick = { onSelect(v) }, shape = SegmentedButtonDefaults.itemShape(i, options.size), icon = {}) { Text(l, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium) }
         }
     }
 }
@@ -55,7 +55,10 @@ fun SettingsScreen(vm: MainViewModel, actions: Actions) {
         item {
             Text("Settings", fontSize = if (s.look == Look.IOS) 28.sp else 22.sp, fontWeight = if (s.look == Look.IOS) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.padding(bottom = 8.dp))
 
-            SectionCard("Appearance") {
+            Group("Appearance", "Theme, language, text size, rows", startOpen = true) {
+                Text("Language", style = MaterialTheme.typography.labelLarge)
+                Seg(listOf("system" to "System", "en" to "English", "fa" to "فارسی"), s.language) { l -> vm.update { copy(language = l) } }
+                Spacer(Modifier.height(10.dp))
                 Seg(listOf(ThemeMode.LIGHT to "Light", ThemeMode.DARK to "Dark", ThemeMode.AUTO to "Auto"), s.themeMode) { m -> vm.update { copy(themeMode = m) } }
                 Spacer(Modifier.height(8.dp))
                 Seg(listOf(Look.ANDROID to "Android", Look.IOS to "iOS"), s.look) { l -> vm.update { copy(look = l) } }
@@ -64,6 +67,7 @@ fun SettingsScreen(vm: MainViewModel, actions: Actions) {
                 Slider(value = s.fontScale, onValueChange = { v -> vm.update { copy(fontScale = (v * 20).roundToInt() / 20f) } }, valueRange = 0.8f..1.4f, steps = 11)
                 ToggleRow("Compact rows", "Smaller rows, more messages on screen", s.compactRows) { on -> vm.update { copy(compactRows = on) } }
                 ToggleRow("Show contact names", "Needs the Contacts permission", s.showContactNames) { on -> vm.update { copy(showContactNames = on) } }
+                ToggleRow("Contact photos", "Show a contact's photo instead of the list icon", s.showPhotos) { on -> vm.update { copy(showPhotos = on) } }
                 ToggleRow("24-hour clock", null, s.use24Hour) { on -> vm.update { copy(use24Hour = on) } }
                 Text("Preview lines per message", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 4.dp))
                 Seg(listOf(0 to "Auto", 1 to "1", 2 to "2", 3 to "3"), s.previewLines) { n -> vm.update { copy(previewLines = n) } }
@@ -89,7 +93,7 @@ fun SettingsScreen(vm: MainViewModel, actions: Actions) {
 
             PerfModeCard(vm)
 
-            SectionCard("Messages & swipe") {
+            Group("Messages & swipe", "Swipes, tapping, moving, trash") {
                 Text("Swipe a message to the left", style = MaterialTheme.typography.labelLarge)
                 SwipePicker(s.swipeLeft, s.swipeLeftList, cats, { a -> vm.update { copy(swipeLeft = a) } }, { id -> vm.update { copy(swipeLeftList = id) } })
                 Text("Swipe a message to the right", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 10.dp))
@@ -99,12 +103,13 @@ fun SettingsScreen(vm: MainViewModel, actions: Actions) {
                 ToggleRow("Opening marks as read", null, s.markReadOnOpen) { on -> vm.update { copy(markReadOnOpen = on) } }
                 ToggleRow("Moving a message moves its whole sender", "Sending one contact to a list files every message from that sender there", s.moveWholeSender) { on -> vm.update { copy(moveWholeSender = on) } }
                 ToggleRow("Remember where I put each sender", "Next messages from a sender you sorted go straight to that list, no AI needed", s.senderMemory) { on -> vm.update(reclassify = true) { copy(senderMemory = on) } }
+                ToggleRow("Ask where repeated messages go", "When an unsorted number writes twice or more, ask which list it belongs in", s.askRepeated) { on -> vm.update { copy(askRepeated = on) } }
                 ToggleRow("Confirm before deleting for good", null, s.confirmDelete) { on -> vm.update { copy(confirmDelete = on) } }
                 Text("Empty Trash automatically after", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
                 Seg(listOf(0 to "Never", 7 to "7 days", 30 to "30 days", 90 to "90 days"), s.trashDays) { d -> vm.update { copy(trashDays = d) } }
             }
 
-            SectionCard("Notifications & codes") {
+            Group("Notifications & codes", "Alerts, code popup, clipboard") {
                 ToggleRow("Show notifications", null, s.notifyEnabled) { on -> vm.update { copy(notifyEnabled = on) } }
                 ToggleRow("Show message text in notifications", "Locked messages never show their text", s.notifyShowText, enabled = s.notifyEnabled) { on -> vm.update { copy(notifyShowText = on) } }
                 ToggleRow("Code popup", "A big popup with a Copy button when a one-time code arrives", s.otpPopup) { on -> vm.update { copy(otpPopup = on) } }
@@ -114,14 +119,14 @@ fun SettingsScreen(vm: MainViewModel, actions: Actions) {
                 Seg(listOf(0 to "Never", 15 to "15 s", 30 to "30 s", 60 to "60 s"), s.clipboardClearSec) { n -> vm.update { copy(clipboardClearSec = n) } }
             }
 
-            SectionCard("Strict Sender Control") {
+            Group("Strict Sender Control", "Hold unknown senders back") {
                 ToggleRow("Only approved senders in the main inbox", "People, contacts, allow-rules and approved senders surface normally; others wait in Pending. Lists marked \"Pass Strict\" (OTPs by default) always get through.", p.strict) { on ->
                     vm.update(reclassify = true) { copy(pipeline = pipeline.copy(strict = on)) }
                 }
                 if (p.strict) ToggleRow("Silence Pending notifications", null, p.strictSilencePending) { on -> vm.update(reclassify = true) { copy(pipeline = pipeline.copy(strictSilencePending = on)) } }
             }
 
-            SectionCard("Security (PIN)") {
+            Group("Security (PIN)", "Lock the app, screens and lists") {
                 if (s.pinRecord == null) {
                     Text("Add a PIN to lock the app, individual screens, lists and people. The PIN is stored only as a salted hash on this phone.", style = MaterialTheme.typography.bodySmall)
                     Button(onClick = { showSetPin = false }, modifier = Modifier.padding(top = 8.dp)) { Text("Set PIN") }
@@ -144,7 +149,7 @@ fun SettingsScreen(vm: MainViewModel, actions: Actions) {
                 }
             }
 
-            SectionCard("Data") {
+            Group("Data", "Re-sort, import, clean up") {
                 Text("Re-sorts every message with the current lists, rules and people. In the lighter modes only the newest messages are re-sorted automatically, so use this after big changes.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 6.dp)) {
                     OutlinedButton(onClick = { confirmResort = true }) { Text("Re-sort everything", maxLines = 1, softWrap = false) }
@@ -155,7 +160,7 @@ fun SettingsScreen(vm: MainViewModel, actions: Actions) {
                 note?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp)) }
             }
 
-            SectionCard("Permissions & privacy") {
+            Group("Permissions & privacy", "What this app can access") {
                 Text(if (BuildConfig.REMOTE_AI) "This build has internet access only for AI providers you configure and switch on. Messages are never sent anywhere else." else "This build has no internet permission. Messages, rules and AI memory never leave your device.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 ToggleRow("Default SMS app", if (access.isDefault) "Active" else "Required to read and receive messages", access.isDefault) { if (!access.isDefault) actions.requestRole() }
