@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package app.smsorganizer.ui
 
 import androidx.compose.foundation.clickable
@@ -49,7 +50,7 @@ fun PeopleScreen(vm: MainViewModel, actions: Actions) {
                 Text("People", fontSize = if (s.look == Look.IOS) 28.sp else 22.sp, fontWeight = if (s.look == Look.IOS) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.padding(bottom = 4.dp))
                 Text("People you know are approved senders, never junked, and can have their own list, notification style and PIN lock.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 OutlinedTextField(q, { q = it }, label = { Text("Search people or numbers") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     OutlinedButton(onClick = { if (access.contacts) picking = true else actions.requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS)) }) {
                         Text(if (access.contacts) "Pick contacts" else "Allow contacts")
                     }

@@ -77,12 +77,11 @@ fun InboxScreen(vm: MainViewModel, actions: Actions) {
             // ---- selection bar: select all + the actions for the picked messages ----
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { vm.clearSelection() }) { Icon(Icons.Outlined.Close, "Cancel") }
-                Text("${picked.size} selected", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Text("${picked.size} selected", style = MaterialTheme.typography.titleMedium, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 4.dp))
                 IconButton(onClick = { vm.selectAll() }) { Icon(Icons.Outlined.SelectAll, "Select all") }
                 if (inTrash || inArchive) IconButton(onClick = { vm.bulkRestore() }) { Icon(Icons.Outlined.Restore, "Restore") }
                 else {
                     IconButton(onClick = { vm.bulkMarkRead(true) }) { Icon(Icons.Outlined.MarkEmailRead, "Mark read") }
-                    IconButton(onClick = { vm.bulkMarkRead(false) }) { Icon(Icons.Outlined.MarkEmailUnread, "Mark unread") }
                     IconButton(onClick = { vm.bulkPin() }) { Icon(Icons.Outlined.PushPin, "Pin / unpin") }
                 }
                 if (inTrash) IconButton(onClick = { if (s.confirmDelete) confirmDelete = picked.toList() else { vm.deleteForever(picked.toList()); vm.clearSelection() } }) { Icon(Icons.Outlined.DeleteForever, "Delete for good") }
@@ -90,13 +89,17 @@ fun InboxScreen(vm: MainViewModel, actions: Actions) {
                 Box {
                     IconButton(onClick = { more = true }) { Icon(Icons.Outlined.MoreVert, "More") }
                     DropdownMenu(more, { more = false }) {
+                        if (!inArchive && !inTrash) DropdownMenuItem(text = { Text("Mark unread") }, onClick = { more = false; vm.bulkMarkRead(false) })
                         DropdownMenuItem(text = { Text("Move to a list…") }, onClick = { more = false; showMove = true })
                         DropdownMenuItem(text = { Text("Add to OTPs") }, onClick = { more = false; vm.bulkToOtp() })
                         DropdownMenuItem(text = { Text("Send to Junk") }, onClick = { more = false; vm.bulkToJunk() })
                         if (!inArchive && !inTrash) DropdownMenuItem(text = { Text("Archive") }, onClick = { more = false; vm.bulkArchive() })
                         DropdownMenuItem(text = { Text("Add senders to People") }, onClick = { more = false; vm.bulkAddPeople() })
                         DropdownMenuItem(text = { Text("Approve senders") }, onClick = { more = false; vm.bulkApproveSenders() })
-                        if (inArchive || inTrash) DropdownMenuItem(text = { Text("Mark read") }, onClick = { more = false; vm.bulkMarkRead(true) })
+                        if (inArchive || inTrash) {
+                            DropdownMenuItem(text = { Text("Mark read") }, onClick = { more = false; vm.bulkMarkRead(true) })
+                            DropdownMenuItem(text = { Text("Mark unread") }, onClick = { more = false; vm.bulkMarkRead(false) })
+                        }
                         if (inArchive) DropdownMenuItem(text = { Text("Delete for good") }, onClick = { more = false; confirmDelete = picked.toList() })
                     }
                 }

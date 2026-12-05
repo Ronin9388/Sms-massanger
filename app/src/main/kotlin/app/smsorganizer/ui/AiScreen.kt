@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package app.smsorganizer.ui
 
 import androidx.compose.foundation.layout.*
@@ -62,7 +63,7 @@ fun AiScreen(vm: MainViewModel, actions: Actions) {
                 }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
                 ToggleRow("Only while the phone is idle", "Keeps the phone fast while you use it", s.aiIdleOnly, enabled = !veryLite) { vm.setAiSchedule(it, s.aiChargingOnly) }
                 ToggleRow("Only while charging", null, s.aiChargingOnly, enabled = !veryLite) { vm.setAiSchedule(s.aiIdleOnly, it) }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 8.dp)) {
                     Button(onClick = { vm.runAiReview() }, enabled = !busy) { Text(if (veryLite) "Scan with keywords now" else "Run review now") }
                     OutlinedButton(onClick = { vm.testAi() }, enabled = !busy && s.aiProvider != "bundled" && prof.modelAllowed) { Text("Test engine") }
                     if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
@@ -85,7 +86,7 @@ fun AiScreen(vm: MainViewModel, actions: Actions) {
                 if (m != null) Text(if (vm.isMasked(m)) "Locked message" else "\u201C${m.body.take(160)}\u201D", style = MaterialTheme.typography.bodySmall, maxLines = 3, modifier = Modifier.padding(top = 4.dp))
                 Text("${(pr.confidence * 100).roundToInt()}% · ${pr.provider}" + if (pr.reason.isNotBlank()) " · ${pr.reason}" else "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 // Approve files it where the AI said. "Move to" lets you pick any other list. Reject clears it (and files the message in Junk).
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 6.dp)) {
                     Button(onClick = { vm.approveProposal(pr) }) { Text("Approve") }
                     if (ProposalKind.valueOf(pr.kind) != ProposalKind.ALLOW_SENDER) Box {
                         OutlinedButton(onClick = { menu = true }) { Text("Move to…") }
@@ -161,7 +162,7 @@ private fun OnDevicePanel(vm: MainViewModel, actions: Actions, modelReady: Boole
     Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("Runs a model file on this phone with Google's LiteRT-LM, the engine behind the Google AI Edge Gallery app. Edge Gallery itself doesn't expose an API to other apps, so you import the same kind of .litertlm file (for example a small Gemma model from the LiteRT Community on Hugging Face). Nothing is sent anywhere.", style = MaterialTheme.typography.bodySmall)
         Text(if (modelReady) "Model imported." else "No model imported yet. Small ones (about 0.5 to 1 GB) are plenty for sorting SMS.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Button(onClick = actions.pickModel) { Text(if (modelReady) "Replace model" else "Import model file") }
             if (modelReady) OutlinedButton(onClick = { vm.removeModel() }) { Text("Remove") }
         }
@@ -192,7 +193,7 @@ private fun RemotePanel(vm: MainViewModel) {
         Text("Always removed: links, emails, phone numbers. Never sent at all: texts from phone numbers, people you know, locked lists or people, and anything with a code.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         ToggleRow("Allow network AI", "Master switch. Off means no request ever leaves this phone.", s.aiNetworkAllowed) { on -> vm.update { copy(aiNetworkAllowed = on) } }
         if (AiEndpoints.isRemote(url) && url.isNotBlank()) Text("Free tiers often let the provider keep or train on what you send. Only redacted text goes out, but read their terms first.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Button(enabled = urlError == null && url.isNotBlank() && model.isNotBlank(), onClick = { vm.saveRemoteAi(preset, url, model, key.ifEmpty { null }); key = "" }) { Text("Save") }
         }
     }

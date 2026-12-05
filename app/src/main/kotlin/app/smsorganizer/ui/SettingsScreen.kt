@@ -146,13 +146,11 @@ fun SettingsScreen(vm: MainViewModel, actions: Actions) {
 
             SectionCard("Data") {
                 Text("Re-sorts every message with the current lists, rules and people. In the lighter modes only the newest messages are re-sorted automatically, so use this after big changes.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
-                    OutlinedButton(onClick = { confirmResort = true }) { Text("Re-sort everything") }
-                    OutlinedButton(onClick = { vm.emptyTrash() }) { Text("Empty Trash") }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { vm.importAgain() }) { Text("Import messages again") }
-                    OutlinedButton(onClick = { vm.clearLearning() }) { Text("Reset AI memory") }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 6.dp)) {
+                    OutlinedButton(onClick = { confirmResort = true }) { Text("Re-sort everything", maxLines = 1, softWrap = false) }
+                    OutlinedButton(onClick = { vm.emptyTrash() }) { Text("Empty Trash", maxLines = 1, softWrap = false) }
+                    OutlinedButton(onClick = { vm.importAgain() }) { Text("Import messages again", maxLines = 1, softWrap = false) }
+                    OutlinedButton(onClick = { vm.clearLearning() }) { Text("Reset AI memory", maxLines = 1, softWrap = false) }
                 }
                 note?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp)) }
             }
