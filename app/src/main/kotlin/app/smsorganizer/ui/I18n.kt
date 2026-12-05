@@ -53,8 +53,11 @@ fun Text(
     onTextLayout: ((TextLayoutResult) -> Unit)? = null, style: TextStyle = LocalTextStyle.current,
 ) {
     val shown = if (LocalPersian.current) tr(text) else text
-    androidx.compose.material3.Text(shown, modifier, color, fontSize, fontStyle, fontWeight, fontFamily, letterSpacing, textDecoration, textAlign,
-        lineHeight, overflow, softWrap, maxLines, minLines, onTextLayout, style)
+    androidx.compose.material3.Text(
+        text = shown, modifier = modifier, color = color, fontSize = fontSize, fontStyle = fontStyle, fontWeight = fontWeight, fontFamily = fontFamily,
+        letterSpacing = letterSpacing, textDecoration = textDecoration, textAlign = textAlign, lineHeight = lineHeight, overflow = overflow,
+        softWrap = softWrap, maxLines = maxLines, minLines = minLines, onTextLayout = onTextLayout, style = style,
+    )
 }
 
 private val patterns: List<Pair<Regex, (MatchResult) -> String>> = listOf(

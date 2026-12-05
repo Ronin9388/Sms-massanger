@@ -180,7 +180,7 @@ fun InboxScreen(vm: MainViewModel, actions: Actions) {
                         Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
                             Column(Modifier.padding(12.dp)) {
                                 Text("Where should these go?", style = MaterialTheme.typography.titleSmall)
-                                Text("${names[first.senderCore] ?: first.sender} sent ${g.size} messages", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("${names[first.senderCore] ?: first.sender} sent ${g.size} messages", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
                                     allCats.forEach { c -> AssistChip(onClick = { vm.fileSender(first, c.id) }, label = { Text(c.name, maxLines = 1) }) }
                                     TextButton(onClick = { vm.dismissAsk(first.senderCore) }) { Text("Not now") }
