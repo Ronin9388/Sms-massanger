@@ -10,6 +10,11 @@ A personal SMS organizer. All parsing, categorization and filtering happen **on 
 - **PIN everywhere.** One PIN (salted PBKDF2, throttled retries) can lock the whole app, People, Sorting, AI, Settings, Junk log and Pending, plus individual lists and people. Locked messages are masked in the inbox, search and notifications.
 - **Tabs.** New (unseen) first; opening a message files it under its list. Junk log and Pending are inspectable.
 - **AI manager.** Proposals you approve; built-in offline AI, an on-device model (LiteRT-LM), and optional OpenAI-compatible APIs (full flavor only). See `docs/AI_PLAN.md`.
+- **Real messenger.** Open any conversation, reply, start a new message (search contacts by name or number), pin messages, and bulk-manage with select-all (long-press a tab): mark read/unread, pin, archive, trash, move, send to OTPs/Junk, delete for good.
+- **Keywords.** Rule keywords are separated by commas (`bank, visa, ticket`). A default rule sends every message containing "bank" to Finance (editable).
+- **OTP popup.** New codes appear in a dedicated popup (copy / open chat); any message can be added to OTPs by hand; the key button lists recent codes.
+- **Swipes.** Left and right swipes are configurable in Settings (archive, delete, read/unread, pin, junk, OTPs, move to a list).
+- **Performance modes.** Very lite, Lite, Normal, Full. The app checks the device and recommends one; Full shows a warning. The AI only handles unsorted messages from new numbers, runs when idle, and sleeps when the queue is empty. Sorted senders are routed by rules, People and sender memory without any AI.
 - **Themes.** Light/dark/auto, Android or iOS look, a Persian-color slider, and user-made themes.
 - **Privacy.** Play flavor has no INTERNET permission.
 
