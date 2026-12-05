@@ -343,6 +343,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun toggleRule(r: RuleEntity, on: Boolean) = viewModelScope.launch { app.repo.setRuleEnabled(r, on) }
 
     fun savePerson(p: Person) = viewModelScope.launch { app.repo.savePerson(p) }
+    fun filePeople(people: List<PersonEntity>, listId: String) = viewModelScope.launch {
+        val n = app.repo.filePeople(people, listId)
+        note.value = "Filed $n people and their messages in ${catMap.value[listId]?.name ?: ""}."
+    }
     fun deletePerson(p: PersonEntity) = viewModelScope.launch { app.repo.deletePerson(p) }
     fun importPeople(list: List<DeviceContact>) = viewModelScope.launch { val n = app.repo.importPeople(list); note.value = "Added $n people." }
     fun importAllContacts() = viewModelScope.launch { app.contacts.reload(); val n = app.repo.importPeople(app.contacts.all.value); note.value = "Added $n people from your contacts." }

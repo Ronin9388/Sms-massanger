@@ -295,6 +295,15 @@ class MessageRepository(
 
     // ====================================================== people ==
     suspend fun savePerson(p: Person) { if (p.id == 0L) db.people().insert(p.toEntity()) else db.people().update(p.toEntity()); reclassifyAll() }
+    /** Files a set of people in one list: sets their list (so future messages follow), then moves what they already sent. */
+    suspend fun filePeople(people: List<PersonEntity>, listId: String): Int = withContext(Dispatchers.Default) {
+        val ents = people.map { it.copy(categoryId = listId) }
+        db.withTransaction { ents.forEach { db.people().update(it) } }
+        val cores = ents.flatMap { it.toDomain().numbers }.map { Senders.core(it) }.filter { it.isNotEmpty() }.distinct()
+        val ids = cores.flatMap { db.messages().bySender(it) }.filter { !it.outgoing }.map { it.id }
+        if (ids.isNotEmpty()) moveMessages(ids, listId, wholeSender = false)
+        ents.size
+    }
     suspend fun deletePerson(p: PersonEntity) { db.people().delete(p); reclassifyAll() }
 
     /** Adds contacts as people, skipping numbers you already have. Returns how many people were added. */

@@ -43,6 +43,7 @@ fun PeopleScreen(vm: MainViewModel, actions: Actions) {
     var editing by remember { mutableStateOf<Person?>(null) }
     var picking by remember { mutableStateOf(false) }
     var addAll by remember { mutableStateOf(false) }
+    var filing by remember { mutableStateOf<String?>(null) }   // "" = everyone, otherwise a group name
     val allPeople = remember(people) { people.map { it to it.toDomain() } }
     val shown = allPeople.filter { (_, p) -> (groupFilter == null || p.group == groupFilter) && (q.isBlank() || p.name.contains(q, true) || p.numbers.any { it.contains(q) }) }
         .groupBy { it.second.group }.toSortedMap()
@@ -62,10 +63,16 @@ fun PeopleScreen(vm: MainViewModel, actions: Actions) {
                         Text(if (access.contacts) "Pick contacts" else "Allow contacts")
                     }
                     if (access.contacts) Button(onClick = { addAll = true }) { Text("Add all contacts") }
+                    if (people.isNotEmpty()) OutlinedButton(onClick = { filing = "" }) { Text("File messages in a list…") }
                 }
             }
             shown.forEach { (group, list) ->
-                item(key = "h_$group") { Text(group, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 12.dp, bottom = 2.dp)) }
+                item(key = "h_$group") {
+                    Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(group, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { filing = group }) { Text("File in…", style = MaterialTheme.typography.labelMedium) }
+                    }
+                }
                 items(list, key = { it.first.id }) { (e, p) ->
                     val hide = p.locked && vm.pinSet && !unlocked
                     SectionCard {
@@ -91,6 +98,7 @@ fun PeopleScreen(vm: MainViewModel, actions: Actions) {
     }
     editing?.let { p -> PersonEditor(p, vm, people.firstOrNull { it.id == p.id }) { editing = null } }
     if (picking) ContactPicker(vm) { picking = false }
+    filing?.let { g -> FilePeopleDialog(vm, people, g.ifEmpty { null }) { filing = null } }
     if (addAll) AlertDialog(onDismissRequest = { addAll = false }, title = { Text("Add all contacts?") },
         text = { Text("Every contact with a phone number becomes a person: an approved sender that is never junked. Numbers you already have are skipped. You can edit or delete any of them afterwards.") },
         confirmButton = { TextButton(onClick = { addAll = false; vm.importAllContacts() }) { Text("Add all") } },
@@ -163,6 +171,35 @@ private fun ContactPicker(vm: MainViewModel, onDismiss: () -> Unit) {
             }
         },
         confirmButton = { TextButton(enabled = picked.isNotEmpty(), onClick = { vm.importPeople(picked.toList()); onDismiss() }) { Text("Add ${picked.size}") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+/** Send every person (or one group) to a list: their old messages move now, new ones follow by themselves. */
+@Composable
+private fun FilePeopleDialog(vm: MainViewModel, people: List<PersonEntity>, initialGroup: String?, onDismiss: () -> Unit) {
+    val cats by vm.categories.collectAsStateWithLifecycle()
+    var group by remember { mutableStateOf(initialGroup) }
+    var list by remember { mutableStateOf<String?>(null) }
+    val groups = remember(people) { people.map { it.grp }.distinct().sorted() }
+    val target = people.filter { group == null || it.grp == group }
+    AlertDialog(
+        onDismissRequest = onDismiss, title = { Text("File people's messages") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Whose messages?", style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(group == null, { group = null }, { Text("Everyone") })
+                    groups.forEach { g -> FilterChip(group == g, { group = g }, { Text(g) }) }
+                }
+                Text("Put them in", style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    cats.forEach { c -> FilterChip(list == c.id, { list = c.id }, { Text(c.name) }) }
+                }
+                Text("${target.size} people. Their past messages move now and new ones follow automatically.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = { TextButton(enabled = list != null && target.isNotEmpty(), onClick = { list?.let { vm.filePeople(target, it) }; onDismiss() }) { Text("File them") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
