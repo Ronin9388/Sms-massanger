@@ -22,6 +22,7 @@ import app.smsorganizer.data.*
 import app.smsorganizer.domain.Section
 import app.smsorganizer.domain.SwipeAction
 import app.smsorganizer.ui.theme.PersianPalette
+import app.smsorganizer.ui.theme.hueColor
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -77,6 +78,23 @@ fun SettingsScreen(vm: MainViewModel, actions: Actions) {
                 Slider(value = s.persianIdx.toFloat(), onValueChange = { v -> vm.update { copy(persianIdx = v.roundToInt(), activeCustomTheme = -1) } }, valueRange = 0f..7f, steps = 6)
                 Swatches(s.persianIdx) { i -> vm.update { copy(persianIdx = i, activeCustomTheme = -1) } }
                 Spacer(Modifier.height(12.dp))
+                // One slider each: drag along the colours of the rainbow. The reset button returns to the default look.
+                Text("Accent color", style = MaterialTheme.typography.labelLarge)
+                val accentNow = if (s.accentHue >= 0f) hueColor(s.accentHue, 0.72f, 0.80f) else MaterialTheme.colorScheme.primary
+                Slider(value = if (s.accentHue >= 0f) s.accentHue else 0f, onValueChange = { v -> vm.update { copy(accentHue = v, activeCustomTheme = -1) } }, valueRange = 0f..360f,
+                    colors = SliderDefaults.colors(thumbColor = accentNow, activeTrackColor = accentNow))
+                Text("Background color", style = MaterialTheme.typography.labelLarge)
+                val bgNow = if (s.bgHue >= 0f) hueColor(s.bgHue, 0.5f, 0.9f) else MaterialTheme.colorScheme.outline
+                Slider(value = if (s.bgHue >= 0f) s.bgHue else 0f, onValueChange = { v -> vm.update { copy(bgHue = v) } }, valueRange = 0f..360f,
+                    colors = SliderDefaults.colors(thumbColor = bgNow, activeTrackColor = bgNow))
+                if (s.bgHue >= 0f) {
+                    Text("Background strength", style = MaterialTheme.typography.labelLarge)
+                    Slider(value = s.bgTint, onValueChange = { v -> vm.update { copy(bgTint = v) } }, valueRange = 0f..1f)
+                }
+                Text("Shadow", style = MaterialTheme.typography.labelLarge)
+                Slider(value = s.shadow, onValueChange = { v -> vm.update { copy(shadow = v) } }, valueRange = 0f..1f)
+                TextButton(onClick = { vm.update { copy(accentHue = -1f, bgHue = -1f, bgTint = 0.5f, shadow = 0.5f) } }) { Text("Reset colors and shadow") }
+                Spacer(Modifier.height(12.dp))
                 Text("My themes", style = MaterialTheme.typography.labelLarge)
                 s.customThemes.forEachIndexed { i, t ->
                     Row(Modifier.fillMaxWidth().clickable { vm.update { copy(activeCustomTheme = i) } }, verticalAlignment = Alignment.CenterVertically) {
@@ -129,7 +147,7 @@ fun SettingsScreen(vm: MainViewModel, actions: Actions) {
             Group("Security (PIN)", "Lock the app, screens and lists") {
                 if (s.pinRecord == null) {
                     Text("Add a PIN to lock the app, individual screens, lists and people. The PIN is stored only as a salted hash on this phone.", style = MaterialTheme.typography.bodySmall)
-                    Button(onClick = { showSetPin = false }, modifier = Modifier.padding(top = 8.dp)) { Text("Set PIN") }
+                    Button(onClick = { showSetPin = true }, modifier = Modifier.padding(top = 8.dp)) { Text("Set PIN") }
                 } else {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { showSetPin = true }) { Text("Change") }

@@ -23,6 +23,14 @@ data class AppSettings(
     val look: Look = Look.ANDROID,
     val persianIdx: Int = 3,
     val activeCustomTheme: Int = -1,
+    /** Accent colour hue 0..360 chosen with the slider; below 0 = use the colour swatch instead. */
+    val accentHue: Float = -1f,
+    /** Background tint hue 0..360; below 0 = the normal neutral background. */
+    val bgHue: Float = -1f,
+    /** How strong the tint is, 0..1 (only used when bgHue >= 0). */
+    val bgTint: Float = 0.5f,
+    /** Shadow strength 0..1; 0.5 is the normal look. */
+    val shadow: Float = 0.5f,
     val customThemes: List<UserTheme> = emptyList(),
     val pipeline: PipelineConfig = PipelineConfig(),
     val aiCaps: Set<String> = setOf("categorize", "learn"),
@@ -95,6 +103,7 @@ class SettingsStore(private val ctx: Context) {
         val mode = stringPreferencesKey("mode"); val look = stringPreferencesKey("look")
         val persian = intPreferencesKey("persian"); val custom = intPreferencesKey("custom_active")
         val themes = stringPreferencesKey("themes")
+        val accentHue = floatPreferencesKey("accent_hue"); val bgHue = floatPreferencesKey("bg_hue"); val bgTint = floatPreferencesKey("bg_tint"); val shadow = floatPreferencesKey("shadow")
         val strict = booleanPreferencesKey("strict")
         val silencePending = booleanPreferencesKey("strict_silence_pending")
         val ai = booleanPreferencesKey("ai"); val aiMode = stringPreferencesKey("ai_mode")
@@ -133,6 +142,7 @@ class SettingsStore(private val ctx: Context) {
             look = p[K.look]?.let { runCatching { Look.valueOf(it) }.getOrNull() } ?: d.look,
             persianIdx = p[K.persian] ?: d.persianIdx,
             activeCustomTheme = p[K.custom] ?: -1,
+            accentHue = p[K.accentHue] ?: -1f, bgHue = p[K.bgHue] ?: -1f, bgTint = p[K.bgTint] ?: d.bgTint, shadow = p[K.shadow] ?: d.shadow,
             customThemes = parseThemes(p[K.themes]),
             pipeline = PipelineConfig(
                 strict = p[K.strict] ?: false,
@@ -170,6 +180,7 @@ class SettingsStore(private val ctx: Context) {
 
     private fun encode(s: AppSettings, p: MutablePreferences) {
         p[K.mode] = s.themeMode.name; p[K.look] = s.look.name; p[K.persian] = s.persianIdx
+        p[K.accentHue] = s.accentHue; p[K.bgHue] = s.bgHue; p[K.bgTint] = s.bgTint; p[K.shadow] = s.shadow
         p[K.custom] = s.activeCustomTheme; p[K.themes] = encodeThemes(s.customThemes)
         p[K.strict] = s.pipeline.strict
         p[K.silencePending] = s.pipeline.strictSilencePending

@@ -114,7 +114,12 @@ fun AiScreen(vm: MainViewModel, actions: Actions) {
                     vm.update(reclassify = true) { copy(pipeline = pipeline.copy(aiEnabled = on), aiCaps = if (on) aiCaps + "categorize" else aiCaps - "categorize") }
                 }
                 ToggleRow("Learn from my corrections", "Stored only in the local database", "learn" in s.aiCaps) { on -> vm.update { copy(aiCaps = if (on) aiCaps + "learn" else aiCaps - "learn") } }
-                OutlinedButton(onClick = { vm.clearLearning() }) { Text("Reset AI memory") }
+                var learnTick by remember { mutableIntStateOf(0) }
+                var learned by remember { mutableIntStateOf(0) }
+                LaunchedEffect(learnTick, s.aiCaps) { learned = vm.learnedCount() }
+                Text(if (learned == 0) "Nothing learned yet" else "Learned from $learned of your moves", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+                Text("Every time you send a message to a list, the AI learns the sender and the words, in English and Farsi, and files similar messages the same way by itself.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedButton(onClick = { vm.clearLearning(); learnTick++ }) { Text("Reset AI memory") }
             }
 
             SectionCard("Engine") {
@@ -139,7 +144,7 @@ fun AiScreen(vm: MainViewModel, actions: Actions) {
         }
         items(log.take(15), key = { it.id }) { l ->
             SectionCard {
-                Text("${SimpleDateFormat("d MMM HH:mm", Locale.getDefault()).format(Date(l.ts))} · ${l.provider}" + if (l.remote) " · left device" else " · stayed on device", style = MaterialTheme.typography.labelMedium, color = if (l.ok) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
+                Text("${SimpleDateFormat("d MMM HH:mm", Locale.getDefault()).format(Date(l.ts))} · ${l.provider}" + t(if (l.remote) " · left device" else " · stayed on device"), style = MaterialTheme.typography.labelMedium, color = if (l.ok) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
                 Text("Sent: ${l.sent.replace('\n', ' ')}", style = MaterialTheme.typography.bodySmall, maxLines = 3)
                 Text("Got: ${l.received.replace('\n', ' ')}", style = MaterialTheme.typography.bodySmall, maxLines = 3, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

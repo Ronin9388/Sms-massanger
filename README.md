@@ -15,7 +15,7 @@ A personal SMS organizer. All parsing, categorization and filtering happen **on 
 - **OTP popup.** New codes appear in a dedicated popup (copy / open chat); any message can be added to OTPs by hand; the key button lists recent codes.
 - **Swipes.** Left and right swipes are configurable in Settings (archive, delete, read/unread, pin, junk, OTPs, move to a list).
 - **Performance modes.** Very lite, Lite, Normal, Full. The app checks the device and recommends one; Full shows a warning. The AI only handles unsorted messages from new numbers, runs when idle, and sleeps when the queue is empty. Sorted senders are routed by rules, People and sender memory without any AI.
-- **Themes.** Light/dark/auto, Android or iOS look, a Persian-color slider, and user-made themes.
+- **Themes.** Light/dark/auto, Android or iOS look, a Persian-color slider, accent/background colour and shadow sliders, and user-made themes.
 - **Privacy.** Play flavor has no INTERNET permission.
 
 ## Status (read this first)
@@ -61,3 +61,9 @@ Light / Dark / Auto, an Android (Material 3) or iOS look, a slider restricted to
 
 ## Docs
 - `docs/PLAY_COMPLIANCE.md`: permissions, Play Console declarations, role flow, edge cases, and the review risks to know about.
+
+## Learning and number rules (v3)
+- **Learns from you.** Every move to a list trains a small on-device word model (sender, number prefix, words; English and Farsi). Once it is sure it files similar messages itself, even in Suggest mode. Reset it under AI > How much it may do.
+- **Number and phrase rules.** Rules can match a sender number that starts with, contains or ends with digits (0912, +98 912 and 912 are the same; Persian digits work), or a Farsi/English phrase such as «کد تایید شما». Built-in Persian rules send one-time codes, bank, bill and promo texts to their lists.
+- **People (افراد) and Personal (شخصی)** are separate lists, and every list, including ones you add, appears in the send-to menus.
+- Not compiled here: only the pure-Kotlin domain layer was built and tested (46 tests). Please run the CI build and report any compile error.

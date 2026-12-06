@@ -254,6 +254,13 @@ fun InboxScreen(vm: MainViewModel, actions: Actions) {
             dismissButton = { TextButton(onClick = { showAdd = false }) { Text("Cancel") } })
     }
     if (showMove) MoveDialog(vm, defaultOnlyThis = !s.moveWholeSender) { showMove = false }
+    val swipePick by vm.swipePick.collectAsStateWithLifecycle()
+    swipePick?.let { m ->
+        val allCats by vm.categories.collectAsStateWithLifecycle()
+        AlertDialog(onDismissRequest = { vm.swipePick.value = null }, title = { Text("Send to list") },
+            text = { FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { allCats.forEach { c -> AssistChip(onClick = { vm.move(m, c.id, always = false); vm.swipePick.value = null }, label = { Text(c.name) }) } } },
+            confirmButton = { TextButton(onClick = { vm.swipePick.value = null }) { Text("Cancel") } })
+    }
     confirmDelete?.let { ids ->
         AlertDialog(onDismissRequest = { confirmDelete = null }, title = { Text("Delete for good?") },
             text = { Text("${ids.size} message${if (ids.size == 1) "" else "s"} will be erased from this app and, when this is your default SMS app, from the phone. This can't be undone.") },
