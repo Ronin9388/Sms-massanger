@@ -22,9 +22,9 @@ android {
     flavorDimensions += "dist"
     productFlavors {
         // Play Store build: default-SMS-handler role only, NO internet permission (API providers are compiled out of reach).
-        create("play") { dimension = "dist"; buildConfigField("boolean", "READ_ONLY_MODE", "false"); buildConfigField("boolean", "REMOTE_AI", "false") }
+        create("play") { dimension = "dist"; buildConfigField("boolean", "READ_ONLY_MODE", "false"); buildConfigField("boolean", "REMOTE_AI", "false"); buildConfigField("boolean", "IOS_STYLE", "true") }
         // Sideload / F-Droid build: read-only mode, and INTERNET (see src/full/AndroidManifest.xml) for AI providers you configure.
-        create("full") { dimension = "dist"; applicationIdSuffix = ".full"; buildConfigField("boolean", "READ_ONLY_MODE", "true"); buildConfigField("boolean", "REMOTE_AI", "true") }
+        create("full") { dimension = "dist"; applicationIdSuffix = ".full"; buildConfigField("boolean", "READ_ONLY_MODE", "true"); buildConfigField("boolean", "REMOTE_AI", "true"); buildConfigField("boolean", "IOS_STYLE", "true") }
     }
 
     buildFeatures { compose = true; buildConfig = true }
