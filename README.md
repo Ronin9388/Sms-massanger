@@ -1,4 +1,4 @@
-# SMS Organizer (Android, Kotlin, Jetpack Compose + Material 3)
+# SMS Organizer Plus (Android, Kotlin, Jetpack Compose + Material 3)
 
 A personal SMS organizer. All parsing, categorization and filtering happen **on the device**. The app ships
 **without the INTERNET permission**, so there is no server, cloud, or telemetry path to leak data through.
