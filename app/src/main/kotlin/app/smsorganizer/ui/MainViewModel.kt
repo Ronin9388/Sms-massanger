@@ -78,7 +78,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val contentRules = app.db.contentRules().observeRules().map { l -> l.map { it.toDomain() } }.lazy(emptyList())
     val combinedRules = app.db.contentRules().observeCombined().map { l -> l.map { it.toDomain() } }.lazy(emptyList())
     val pendingObservations = app.db.discovery().observePending().map { l -> l.map { it.toDomain() } }.lazy(emptyList())
-    val pendingCount = app.db.discovery().observePendingCount().eager(0)
+    val unrecognizedCount = app.db.discovery().observePendingCount().eager(0)
     val resolvedObservations = app.db.discovery().observeResolved().map { l -> l.map { it.toDomain() } }.lazy(emptyList())
     val ruleVersions = app.db.ruleVersions().observe().lazy(emptyList())
     val classificationHistory = app.db.learning().observeHistory(100).map { l -> l.map { it.toDomain() } }.lazy(emptyList())

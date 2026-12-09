@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -50,7 +51,7 @@ private fun RulesHome(vm: MainViewModel, open: (String) -> Unit) {
     val counts by vm.groupCounts.collectAsStateWithLifecycle()
     val content by vm.contentRules.collectAsStateWithLifecycle()
     val combined by vm.combinedRules.collectAsStateWithLifecycle()
-    val pending by vm.pendingCount.collectAsStateWithLifecycle()
+    val pending by vm.unrecognizedCount.collectAsStateWithLifecycle()
     val legacy by vm.rules.collectAsStateWithLifecycle()
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Text("Group numbers and texts once, then reuse them in any rule.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }

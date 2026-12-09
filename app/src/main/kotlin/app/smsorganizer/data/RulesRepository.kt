@@ -125,7 +125,7 @@ class RulesRepository(private val db: AppDb, private val settings: SettingsStore
     suspend fun addSender(groupId: Long, sender: String) = withContext(Dispatchers.IO) {
         val core = Senders.core(sender)
         // One group per sender: a number never sits in two groups from this action.
-        val rows = numbers.entries().filter { it.match == EntryMatch.EXACT.name && it.key == NumberEntries.keyOf(core, EntryMatch.EXACT) && it.groupId != groupId }
+        val rows = numbers.entries().filter { it.matchType == EntryMatch.EXACT.name && it.key == NumberEntries.keyOf(core, EntryMatch.EXACT) && it.groupId != groupId }
         if (rows.isNotEmpty()) numbers.deleteEntries(rows.map { it.id })
         numbers.insertEntries(listOf(NumberEntry(groupId = groupId, value = sender.trim(), match = EntryMatch.EXACT).toEntity()))
     }
