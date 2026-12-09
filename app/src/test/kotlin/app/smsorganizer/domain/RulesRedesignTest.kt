@@ -81,14 +81,14 @@ class RulesRedesignTest {
         assertEquals(1, c.size); assertEquals(ConflictSeverity.HARD, c[0].severity)
     }
 
-    // 7: manual mode never calls learning or AI.
-    @Test fun manualModeNoAi() {
-        var called = false
+    // 7: manual mode never applies learning or AI by itself; AI may only suggest.
+    @Test fun manualModeNeverAutoApplies() {
         val c = ClassificationContext("NEWCO", "hi", null, valid, "personal", "promo", ClassificationMode.MANUAL, policy,
-            rules().evaluate("NEWCO", "hi", false), ai = { called = true; Suggestion("promo", 0.99f, "x") },
-            learned = { called = true; Suggestion("promo", 0.99f, "x") })
+            rules().evaluate("NEWCO", "hi", false), ai = { Suggestion("promo", 0.99f, "x") },
+            learned = { Suggestion("promo", 0.99f, "x") })
         val r = ClassificationController.classify(c)
-        assertFalse(called); assertTrue(r.requiresReview)
+        assertTrue(r.requiresReview); assertEquals("personal", r.categoryId); assertEquals(RuleAction.REVIEW, r.action)
+        assertEquals("promo", r.suggestion?.categoryId)
     }
 
     // 8: AI mode applies high confidence, reviews mid, never blocks.
@@ -192,5 +192,20 @@ class RulesRedesignTest {
     @Test fun regexIsBudgeted() {
         val re = SafeRegex.compile("(a+)+$", true)!!
         assertFalse(SafeRegex.find(re, "a".repeat(5000) + "!"))
+    }
+
+    // Pipeline integration: legacy built-ins keep working, groups win by priority, unknown sender waits in review.
+    @Test fun pipelineIntegration() {
+        val defaults = DefaultRules.all().mapIndexed { i, r -> r.copy(id = i + 1L) }
+        val cats = DefaultCategories.all()
+        val g = NumberGroup(1, "Mine", action = RuleAction.MOVE_TO_CATEGORY, categoryId = Cats.BILLS, priority = 200)
+        val rs = RuleSet(listOf(g), listOf(NumberEntry(groupId = 1, value = "MYUTIL", match = EntryMatch.EXACT)), emptyList(), emptyList(), emptyList())
+        fun p(mode: ClassificationMode) = Pipeline(RuleEngine(defaults), cats, PeopleIndex(emptyList()), BundledClassifier(), PipelineConfig(),
+            { false }, { false }, redesign = Pipeline.RedesignConfig(rs, mode, ConfidencePolicy()))
+        assertEquals(Cats.BILLS, p(ClassificationMode.BALANCED).decide("MYUTIL", "hello").categoryId)
+        val otp = p(ClassificationMode.BALANCED).decide("AX-SBIOTP", "Your OTP is 482913. Valid for 5 minutes.")
+        assertEquals(Cats.OTP, otp.categoryId); assertEquals("482913", otp.extracted.otp)
+        val unknown = p(ClassificationMode.MANUAL).decide("NEWCO", "hello there")
+        assertTrue(unknown.requiresReview); assertEquals(Source.DEFAULT, unknown.source)
     }
 }

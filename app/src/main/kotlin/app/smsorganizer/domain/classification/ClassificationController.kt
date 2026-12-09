@@ -111,7 +111,7 @@ object ClassificationController {
                 }
             }
         }
-        val ai = if (c.mode == ClassificationMode.MANUAL) null else c.ai?.invoke()
+        val ai = c.ai?.invoke()
         if (ai != null && valid(ai.categoryId) && ai.categoryId != fallback) {
             when (c.policy.grade(ai.confidence, c.mode)) {
                 ConfidenceGrade.AUTO -> return withFlags(c, RuleAction.MOVE_TO_CATEGORY, ai.categoryId, ClassificationSource.AI, ai.confidence,
